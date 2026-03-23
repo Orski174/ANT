@@ -1,0 +1,36 @@
+# Python / FastAPI server
+server/__pycache__/
+server/**/__pycache__/
+server/*.pyc
+server/**/*.pyc
+server/.env
+server/*.db
+server/test_ant.db
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Android build artifacts
+android-app/.gradle/
+android-app/build/
+android-app/app/build/
+android-app/local.properties
+android-app/**/*.class
+android-app/**/*.dex
+android-app/captures/
+android-app/.idea/
+android-app/*.iml
+android-app/**/*.iml
+
+# Docker
+.env
+
+# macOS
+.DS_Store
+
+# IDE
+.idea/
+*.swp
+*.swo

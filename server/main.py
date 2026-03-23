@@ -1,0 +1,66 @@
+"""
+Network Cell Analyzer – FastAPI backend entry point.
+
+Starts the application, registers routers, and creates database tables on startup.
+"""
+import os
+from contextlib import asynccontextmanager
+
+import uvicorn
+from dotenv import load_dotenv
+from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+
+import database as _database
+from database import Base
+from routers import cell_data, stats
+
+load_dotenv()
+
+
+@asynccontextmanager
+async def lifespan(application: FastAPI):
+    """Create all database tables on startup if they don't exist yet."""
+    Base.metadata.create_all(bind=_database.engine)
+    yield
+
+
+app = FastAPI(
+    title="Network Cell Analyzer API",
+    description=(
+        "REST API for the Network Cell Analyzer system.\n\n"
+        "Receives cellular measurements from Android devices and exposes "
+        "aggregated statistics."
+    ),
+    version="1.0.0",
+    docs_url="/docs",
+    redoc_url="/redoc",
+    openapi_url="/openapi.json",
+    lifespan=lifespan,
+)
+
+# Allow all origins for development; tighten in production
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+# ── Register routers ────────────────────────────────────────────────────────
+app.include_router(cell_data.router)
+app.include_router(stats.router)
+
+
+@app.get("/health", tags=["Health"])
+def health_check() -> dict:
+    """Simple liveness probe."""
+    return {"status": "ok"}
+
+
+if __name__ == "__main__":
+    host = os.getenv("HOST", "0.0.0.0")
+    port = int(os.getenv("PORT", "8000"))
+    debug = os.getenv("DEBUG", "false").lower() == "true"
+    uvicorn.run("main:app", host=host, port=port, reload=debug)
