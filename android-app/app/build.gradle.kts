@@ -21,7 +21,7 @@ android {
         vectorDrawables.useSupportLibrary = true
 
         // Base URL is configured via build config so it can be changed per build type
-        buildConfigField("String", "SERVER_BASE_URL", "\"http://10.0.2.2:8000/\"")
+        buildConfigField("String", "SERVER_BASE_URL", "\"http://192.168.0.238:8000/\"")
     }
 
     buildTypes {

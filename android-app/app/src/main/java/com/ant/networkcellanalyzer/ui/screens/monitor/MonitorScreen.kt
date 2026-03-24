@@ -25,7 +25,7 @@ import com.google.accompanist.permissions.rememberMultiplePermissionsState
  * Shows live cell data updated every 10 seconds.
  * Requests location + phone-state permissions before reading cell info.
  */
-@OptIn(ExperimentalPermissionsApi::class)
+@OptIn(ExperimentalPermissionsApi::class, ExperimentalMaterial3Api::class)
 @Composable
 fun MonitorScreen(viewModel: MonitorViewModel = hiltViewModel()) {
     val uiState by viewModel.uiState.collectAsState()

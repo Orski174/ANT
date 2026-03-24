@@ -93,19 +93,23 @@ class CellDataCollector(private val context: Context) {
                 cellId = cell.cellIdentity.cid.takeIf { it != Int.MAX_VALUE }?.toString(),
                 measuredAt = Instant.now(),
             )
-            is CellInfoNr -> CellMeasurement(
-                operatorName = operatorName,
-                mccMnc = mccMnc,
-                networkType = "4G", // treat NR as 4G/5G but keep label consistent
-                signalPowerDbm = (cell.cellSignalStrength as? CellSignalStrengthNr)
-                    ?.dbm?.toDouble()?.takeIf { it != Int.MAX_VALUE.toDouble() },
-                snrDb = (cell.cellSignalStrength as? CellSignalStrengthNr)
-                    ?.snrInDb?.toDouble()?.takeIf { it != Int.MAX_VALUE.toDouble() },
-                frequencyBand = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q)
-                    "Band ${(cell.cellIdentity as? CellIdentityNr)?.bands?.firstOrNull() ?: "?"}" else null,
-                cellId = (cell.cellIdentity as? CellIdentityNr)?.nci?.takeIf { it != Long.MAX_VALUE }?.toString(),
-                measuredAt = Instant.now(),
-            )
+            is CellInfoNr -> {
+                val nrIdentity = cell.cellIdentity as? CellIdentityNr
+                val nrSignal = cell.cellSignalStrength as? CellSignalStrengthNr
+                CellMeasurement(
+                    operatorName = operatorName,
+                    mccMnc = mccMnc,
+                    networkType = "5G",
+                    signalPowerDbm = nrSignal?.dbm?.toDouble()?.takeIf { it != Int.MAX_VALUE.toDouble() },
+                    snrDb = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                        nrSignal?.ssSinr?.toDouble()?.takeIf { it != Int.MAX_VALUE.toDouble() }
+                    } else null,
+                    frequencyBand = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q)
+                        "Band ${nrIdentity?.bands?.firstOrNull() ?: "?"}" else null,
+                    cellId = nrIdentity?.nci?.takeIf { it != Long.MAX_VALUE }?.toString(),
+                    measuredAt = Instant.now(),
+                )
+            }
             else -> CellMeasurement(
                 operatorName = operatorName,
                 mccMnc = mccMnc,
@@ -138,6 +142,7 @@ class CellDataCollector(private val context: Context) {
         TelephonyManager.NETWORK_TYPE_HSPAP -> "3G"
 
         TelephonyManager.NETWORK_TYPE_LTE -> "4G"
+        TelephonyManager.NETWORK_TYPE_NR -> "5G"
 
         else -> "Unknown"
     }

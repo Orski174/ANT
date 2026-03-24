@@ -23,6 +23,8 @@ android-app/captures/
 android-app/.idea/
 android-app/*.iml
 android-app/**/*.iml
+android-app/*.hprof
+*.hprof
 
 # Docker
 .env

@@ -22,6 +22,7 @@ import java.time.format.DateTimeFormatter
 /**
  * Statistics screen with date-range selection and aggregated charts/tables.
  */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun StatsScreen(viewModel: StatsViewModel = hiltViewModel()) {
     val uiState by viewModel.uiState.collectAsState()
