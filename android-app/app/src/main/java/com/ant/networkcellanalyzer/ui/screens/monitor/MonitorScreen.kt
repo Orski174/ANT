@@ -27,9 +27,7 @@ import com.google.accompanist.permissions.rememberMultiplePermissionsState
  */
 @OptIn(ExperimentalPermissionsApi::class, ExperimentalMaterial3Api::class)
 @Composable
-fun MonitorScreen(viewModel: MonitorViewModel = hiltViewModel()) {
-    val uiState by viewModel.uiState.collectAsState()
-
+fun MonitorScreen() {
     val permissionsState = rememberMultiplePermissionsState(
         permissions = listOf(
             android.Manifest.permission.ACCESS_FINE_LOCATION,
@@ -42,6 +40,38 @@ fun MonitorScreen(viewModel: MonitorViewModel = hiltViewModel()) {
             permissionsState.launchMultiplePermissionRequest()
         }
     }
+
+    if (!permissionsState.allPermissionsGranted) {
+        Scaffold(
+            topBar = {
+                TopAppBar(
+                    title = { Text("Live Monitor") },
+                    colors = TopAppBarDefaults.topAppBarColors(
+                        containerColor = MaterialTheme.colorScheme.primaryContainer
+                    )
+                )
+            }
+        ) { padding ->
+            Column(
+                modifier = Modifier
+                    .padding(padding)
+                    .padding(16.dp)
+                    .fillMaxSize(),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                PermissionRationale(onRequest = { permissionsState.launchMultiplePermissionRequest() })
+            }
+        }
+        return
+    }
+
+    MonitorContent()
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun MonitorContent(viewModel: MonitorViewModel = hiltViewModel()) {
+    val uiState by viewModel.uiState.collectAsState()
 
     Scaffold(
         topBar = {
@@ -61,11 +91,6 @@ fun MonitorScreen(viewModel: MonitorViewModel = hiltViewModel()) {
                 .verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            if (!permissionsState.allPermissionsGranted) {
-                PermissionRationale(onRequest = { permissionsState.launchMultiplePermissionRequest() })
-                return@Scaffold
-            }
-
             // Upload status indicator
             uiState.lastSubmitSuccess?.let { success ->
                 val color = if (success) MaterialTheme.colorScheme.tertiary

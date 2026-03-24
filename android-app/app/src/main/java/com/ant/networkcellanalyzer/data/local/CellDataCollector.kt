@@ -1,9 +1,12 @@
 package com.ant.networkcellanalyzer.data.local
 
+import android.Manifest
 import android.annotation.SuppressLint
+import android.content.pm.PackageManager
 import android.content.Context
 import android.os.Build
 import android.telephony.*
+import androidx.core.content.ContextCompat
 import com.ant.networkcellanalyzer.domain.model.CellMeasurement
 import java.time.Instant
 
@@ -26,9 +29,18 @@ class CellDataCollector(private val context: Context) {
      */
     @SuppressLint("MissingPermission")
     fun collect(): CellMeasurement? {
-        val operatorName = telephonyManager.networkOperatorName.takeIf { it.isNotBlank() }
-        val mccMnc = telephonyManager.networkOperator.takeIf { it.isNotBlank() }
-        val networkType = resolveNetworkType(telephonyManager.dataNetworkType)
+        if (!hasRequiredPermissions()) return null
+
+        val operatorName = runCatching { telephonyManager.networkOperatorName }
+            .getOrNull()
+            ?.takeIf { it.isNotBlank() }
+
+        val mccMnc = runCatching { telephonyManager.networkOperator }
+            .getOrNull()
+            ?.takeIf { it.isNotBlank() }
+
+        val networkType = runCatching { resolveNetworkType(telephonyManager.dataNetworkType) }
+            .getOrDefault("Unknown")
 
         val cellInfoList: List<CellInfo>? = runCatching {
             telephonyManager.allCellInfo
@@ -145,5 +157,19 @@ class CellDataCollector(private val context: Context) {
         TelephonyManager.NETWORK_TYPE_NR -> "5G"
 
         else -> "Unknown"
+    }
+
+    private fun hasRequiredPermissions(): Boolean {
+        val hasLocation = ContextCompat.checkSelfPermission(
+            context,
+            Manifest.permission.ACCESS_FINE_LOCATION,
+        ) == PackageManager.PERMISSION_GRANTED
+
+        val hasPhoneState = ContextCompat.checkSelfPermission(
+            context,
+            Manifest.permission.READ_PHONE_STATE,
+        ) == PackageManager.PERMISSION_GRANTED
+
+        return hasLocation && hasPhoneState
     }
 }
