@@ -5,7 +5,7 @@ A distributed system for collecting, storing, and analyzing cellular network dat
 ## Architecture
 
 ```
-┌─────────────────┐        REST API        ┌────────────────────┐       ┌──────────────┐
+┌─────────────────┐        REST API         ┌────────────────────┐       ┌──────────────┐
 │  Android App    │ ──────────────────────► │  FastAPI Backend   │ ────► │  PostgreSQL  │
 │  (Kotlin +      │  POST /cell-data/       │  (Python)          │       │  Database    │
 │   Jetpack       │  GET  /stats/           │                    │       │              │
@@ -44,6 +44,7 @@ ANT/
 ├── database/
 │   └── init.sql           # PostgreSQL schema + indexes
 ├── docker-compose.yml
+├── docker-compose.deploy.yml  # Compose using prebuilt Docker Hub image
 ├── .env.example
 └── README.md
 ```
@@ -247,12 +248,33 @@ Open `android-app/` in **Android Studio Hedgehog (2023.1.1)** or later. Build an
 
 > **Note:** Location permission must be granted on the device for cell info to be available. The emulator may return empty cell info.
 
+### Docker Hub image deployment (GitHub Actions)
+
+The repo now includes [`.github/workflows/dockerhub-deploy.yml`](.github/workflows/dockerhub-deploy.yml), which:
+
+- builds `server/Dockerfile`
+- pushes to Docker Hub as `${DOCKERHUB_USERNAME}/ant-server`
+- publishes tags: `latest` (on `main`), `sha-*`, and `v*` tag names
+
+Required repository secrets:
+
+- `DOCKERHUB_USERNAME`
+- `DOCKERHUB_TOKEN`
+
+To run with the published image, use [docker-compose.deploy.yml](docker-compose.deploy.yml):
+
+```bash
+docker compose -f docker-compose.deploy.yml up -d
+```
+
+Set `SERVER_IMAGE` in your `.env` if you want a specific image/tag.
+
 ---
 
 ## Environment Variables
 
-| Variable            | Default           | Description                   |
-|---------------------|-------------------|-------------------------------|
+| Variable            | Default           | Description                    |
+|---------------------|-------------------|--------------------------------|
 | `POSTGRES_USER`     | `ant_user`        | PostgreSQL username            |
 | `POSTGRES_PASSWORD` | `ant_password`    | PostgreSQL password            |
 | `POSTGRES_DB`       | `ant_db`          | PostgreSQL database name       |

@@ -17,6 +17,7 @@ const nodes = {
   measurementsBody: $("measurementsBody"),
   resultsMeta: $("resultsMeta"),
   searchInput: $("searchInput"),
+  deviceFilter: $("deviceFilter"),
   modelFilter: $("modelFilter"),
   networkFilter: $("networkFilter"),
   operatorFilter: $("operatorFilter"),
@@ -85,6 +86,7 @@ function populateFilters() {
   const fill = (select, values) => {
     select.innerHTML = '<option value="">All</option>' + values.map((v) => `<option value="${escapeHtml(String(v))}">${escapeHtml(String(v))}</option>`).join("");
   };
+  fill(nodes.deviceFilter, uniqueValues(state.items, "device_id"));
   fill(nodes.modelFilter, uniqueValues(state.items, "device_model"));
   fill(nodes.networkFilter, uniqueValues(state.items, "network_type"));
   fill(nodes.operatorFilter, uniqueValues(state.items, "operator_name"));
@@ -101,6 +103,7 @@ function escapeHtml(raw) {
 
 function applyView() {
   const search = nodes.searchInput.value.trim().toLowerCase();
+  const deviceId = nodes.deviceFilter.value;
   const model = nodes.modelFilter.value;
   const network = nodes.networkFilter.value;
   const operator = nodes.operatorFilter.value;
@@ -108,6 +111,7 @@ function applyView() {
   const sortDir = nodes.sortDir.value;
 
   let filtered = state.items.filter((item) => {
+    if (deviceId && (item.device_id || "") !== deviceId) return false;
     if (model && (item.device_model || "") !== model) return false;
     if (network && (item.network_type || "") !== network) return false;
     if (operator && (item.operator_name || "") !== operator) return false;
@@ -186,6 +190,7 @@ function renderTable() {
 function bindEvents() {
   [
     nodes.searchInput,
+    nodes.deviceFilter,
     nodes.modelFilter,
     nodes.networkFilter,
     nodes.operatorFilter,
