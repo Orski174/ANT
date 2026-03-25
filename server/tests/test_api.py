@@ -89,6 +89,12 @@ def test_health_check():
     assert response.json() == {"status": "ok"}
 
 
+def test_root_redirects_to_dashboard():
+    response = client.get("/", follow_redirects=False)
+    assert response.status_code == 307
+    assert response.headers["location"] == "/dashboard"
+
+
 # ─────────────────── POST /cell-data/ ───────────────────────────────────
 
 def test_post_cell_data_success():
@@ -135,6 +141,42 @@ def test_post_cell_data_deduplicates_device():
     stats = stats_r.json()
     assert stats["connected_devices"] == 1  # same device
     assert stats["total_measurements"] == 3
+
+
+def test_list_cell_data_returns_joined_items():
+    response = client.post("/cell-data/", json=SAMPLE_PAYLOAD)
+    assert response.status_code == 201
+
+    list_response = client.get("/cell-data/")
+    assert list_response.status_code == 200
+    data = list_response.json()
+
+    assert data["total_items"] == 1
+    assert len(data["items"]) == 1
+    item = data["items"][0]
+    assert item["device_id"] == SAMPLE_PAYLOAD["device"]["device_id"]
+    assert item["device_model"] == SAMPLE_PAYLOAD["device"]["model"]
+    assert item["operator_name"] == SAMPLE_PAYLOAD["operator_name"]
+    assert item["network_type"] == SAMPLE_PAYLOAD["network_type"]
+    assert item["frequency_band"] == SAMPLE_PAYLOAD["frequency_band"]
+    assert item["cell_id"] == SAMPLE_PAYLOAD["cell_id"]
+
+
+def test_list_cell_data_limit():
+    for idx in range(3):
+        payload = {
+            **SAMPLE_PAYLOAD,
+            "device": {"device_id": f"device_{idx}", "model": "Test Phone"},
+            "cell_id": str(idx),
+        }
+        response = client.post("/cell-data/", json=payload)
+        assert response.status_code == 201
+
+    list_response = client.get("/cell-data/", params={"limit": 2})
+    assert list_response.status_code == 200
+    data = list_response.json()
+    assert data["total_items"] == 2
+    assert len(data["items"]) == 2
 
 
 # ─────────────────── GET /stats/ ────────────────────────────────────────

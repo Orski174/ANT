@@ -5,17 +5,22 @@ Starts the application, registers routers, and creates database tables on startu
 """
 import os
 from contextlib import asynccontextmanager
+from pathlib import Path
 
 import uvicorn
 from dotenv import load_dotenv
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse, RedirectResponse
+from fastapi.staticfiles import StaticFiles
 
 import database as _database
 from database import Base
 from routers import cell_data, stats
 
 load_dotenv()
+
+DASHBOARD_DIR = Path(__file__).resolve().parent / "dashboard"
 
 
 @asynccontextmanager
@@ -48,9 +53,27 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+app.mount(
+    "/dashboard/static",
+    StaticFiles(directory=str(DASHBOARD_DIR / "static")),
+    name="dashboard-static",
+)
+
 # ── Register routers ────────────────────────────────────────────────────────
 app.include_router(cell_data.router)
 app.include_router(stats.router)
+
+
+@app.get("/", include_in_schema=False)
+def root_redirect() -> RedirectResponse:
+    """Redirect root path to the dashboard UI."""
+    return RedirectResponse(url="/dashboard", status_code=307)
+
+
+@app.get("/dashboard", include_in_schema=False)
+def dashboard_page() -> FileResponse:
+    """Serve the dashboard single-page UI."""
+    return FileResponse(DASHBOARD_DIR / "index.html")
 
 
 @app.get("/health", tags=["Health"])

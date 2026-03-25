@@ -59,6 +59,28 @@ class CellDataResponse(BaseModel):
     model_config = {"from_attributes": True}
 
 
+class MeasurementItem(BaseModel):
+    """Single measurement item returned by GET /cell-data."""
+    id: int
+    device_id: str
+    device_model: str | None
+    operator_name: str | None
+    mcc_mnc: str | None
+    network_type: str | None
+    signal_power_dbm: float | None
+    snr_db: float | None
+    frequency_band: str | None
+    cell_id: str | None
+    measured_at: datetime
+    received_at: datetime
+
+
+class MeasurementListResponse(BaseModel):
+    """Collection response for GET /cell-data."""
+    total_items: int
+    items: list[MeasurementItem]
+
+
 # ─────────────────── Stats ───────────────────
 
 class OperatorStats(BaseModel):

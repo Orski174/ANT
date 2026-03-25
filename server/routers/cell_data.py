@@ -3,14 +3,60 @@ Router for POST /cell-data – accepts measurements from Android devices.
 """
 from datetime import datetime, timezone
 
-from fastapi import APIRouter, Depends, HTTPException, Request, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
 from sqlalchemy.orm import Session
 
 from database import get_db
 from models import Device, Measurement, NetworkType, Operator
-from schemas import CellDataCreate, CellDataResponse
+from schemas import CellDataCreate, CellDataResponse, MeasurementItem, MeasurementListResponse
 
 router = APIRouter(prefix="/cell-data", tags=["Cell Data"])
+
+
+@router.get(
+    "/",
+    response_model=MeasurementListResponse,
+    summary="List recent cellular measurements",
+    description=(
+        "Returns the most recent measurements with joined device/operator/network metadata. "
+        "Intended for frontend-side filtering and sorting."
+    ),
+)
+def list_cell_data(
+    limit: int = Query(500, ge=1, le=5000, description="Maximum number of latest records to return"),
+    db: Session = Depends(get_db),
+) -> MeasurementListResponse:
+    """Return recent measurements for dashboard views."""
+    rows = (
+        db.query(Measurement, Device, Operator, NetworkType)
+        .join(Device, Measurement.device_id == Device.id)
+        .outerjoin(Operator, Measurement.operator_id == Operator.id)
+        .outerjoin(NetworkType, Measurement.network_type_id == NetworkType.id)
+        .order_by(Measurement.measured_at.desc())
+        .limit(limit)
+        .all()
+    )
+
+    items: list[MeasurementItem] = []
+    for measurement, device, operator, network_type in rows:
+        items.append(
+            MeasurementItem(
+                id=measurement.id,
+                device_id=device.device_id,
+                device_model=device.model,
+                operator_name=operator.name if operator else None,
+                mcc_mnc=operator.mcc_mnc if operator else None,
+                network_type=network_type.name if network_type else None,
+                signal_power_dbm=measurement.signal_power_dbm,
+                snr_db=measurement.snr_db,
+                frequency_band=measurement.frequency_band,
+                cell_id=measurement.cell_id,
+                measured_at=measurement.measured_at,
+                received_at=measurement.received_at,
+            )
+        )
+
+    return MeasurementListResponse(total_items=len(items), items=items)
 
 
 def _get_or_create_device(db: Session, device_id: str, model: str | None, client_ip: str) -> Device:

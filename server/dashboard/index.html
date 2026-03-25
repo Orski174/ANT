@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>ANT Dashboard</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/dashboard/static/style.css" />
+</head>
+<body>
+<div class="app-shell">
+    <header class="header">
+        <div>
+            <p class="eyebrow">Network Cell Analyzer</p>
+            <h1>Live Dashboard</h1>
+            <p class="subtitle">General stats + local filtering, sorting, and search on recent measurements.</p>
+        </div>
+        <div class="header-actions">
+            <button id="refreshBtn" class="btn btn-primary">Refresh</button>
+        </div>
+    </header>
+
+    <section class="stats-grid" id="statCards">
+        <article class="card"><h3>Total Measurements</h3><p id="totalMeasurements">—</p></article>
+        <article class="card"><h3>Connected Devices</h3><p id="connectedDevices">—</p></article>
+        <article class="card"><h3>Operators</h3><p id="operatorsCount">—</p></article>
+        <article class="card"><h3>Network Types</h3><p id="networkTypesCount">—</p></article>
+    </section>
+
+    <section class="panel">
+        <div class="panel-header">
+            <h2>Breakdown</h2>
+        </div>
+        <div class="badge-row">
+            <div>
+                <h4>By Network Type</h4>
+                <div id="networkBadges" class="badges"></div>
+            </div>
+            <div>
+                <h4>By Operator</h4>
+                <div id="operatorBadges" class="badges"></div>
+            </div>
+        </div>
+    </section>
+
+    <section class="panel">
+        <div class="panel-header with-controls">
+            <h2>Measurements</h2>
+            <p id="resultsMeta"></p>
+        </div>
+
+        <div class="controls-grid">
+            <label>
+                Search
+                <input id="searchInput" type="text" placeholder="Device, operator, cell id, band..." />
+            </label>
+            <label>
+                Device Model
+                <select id="modelFilter"><option value="">All</option></select>
+            </label>
+            <label>
+                Connection Type
+                <select id="networkFilter"><option value="">All</option></select>
+            </label>
+            <label>
+                Operator
+                <select id="operatorFilter"><option value="">All</option></select>
+            </label>
+            <label>
+                Sort By
+                <select id="sortBy">
+                    <option value="measured_at">Measured Time</option>
+                    <option value="received_at">Received Time</option>
+                    <option value="signal_power_dbm">Signal Power</option>
+                    <option value="snr_db">SNR</option>
+                    <option value="device_model">Device Model</option>
+                    <option value="network_type">Network Type</option>
+                    <option value="operator_name">Operator</option>
+                </select>
+            </label>
+            <label>
+                Direction
+                <select id="sortDir">
+                    <option value="desc">Descending</option>
+                    <option value="asc">Ascending</option>
+                </select>
+            </label>
+        </div>
+
+        <div class="table-wrap">
+            <table>
+                <thead>
+                <tr>
+                    <th>Measured</th>
+                    <th>Device</th>
+                    <th>Model</th>
+                    <th>Operator</th>
+                    <th>Type</th>
+                    <th>Signal (dBm)</th>
+                    <th>SNR (dB)</th>
+                    <th>Band</th>
+                    <th>Cell ID</th>
+                </tr>
+                </thead>
+                <tbody id="measurementsBody"></tbody>
+            </table>
+        </div>
+    </section>
+</div>
+
+<template id="emptyRowTpl">
+    <tr>
+        <td colspan="9" class="empty">No measurements match current filters.</td>
+    </tr>
+</template>
+
+<script src="/dashboard/static/app.js" defer></script>
+</body>
+</html>
