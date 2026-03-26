@@ -13,17 +13,17 @@ venv/
 env/
 
 # Android build artifacts
-android-app/.gradle/
-android-app/build/
-android-app/app/build/
-android-app/local.properties
-android-app/**/*.class
-android-app/**/*.dex
-android-app/captures/
-android-app/.idea/
-android-app/*.iml
-android-app/**/*.iml
-android-app/*.hprof
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
+android/**/*.class
+android/**/*.dex
+android/captures/
+android/.idea/
+android/*.iml
+android/**/*.iml
+android/*.hprof
 *.hprof
 
 # Docker
