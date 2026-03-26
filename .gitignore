@@ -36,3 +36,5 @@ android-app/*.hprof
 .idea/
 *.swp
 *.swo
+helm/ant-server/charts/postgresql-15.5.31.tgz
+helm/ant-server/Chart.lock

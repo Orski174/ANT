@@ -42,12 +42,26 @@ spec:
               value: {{ .Values.env.PORT | quote }}
             - name: DEBUG
               value: {{ .Values.env.DEBUG | quote }}
-            {{- if or .Values.database.existingSecret .Values.database.url }}
+            {{- if .Values.database.existingSecret }}
             - name: DATABASE_URL
               valueFrom:
                 secretKeyRef:
                   name: {{ include "ant-server.databaseSecretName" . }}
-                  key: {{ .Values.database.secretKey }}
+                  key: {{ .Values.database.existingSecretKey | default "DATABASE_URL" }}
+            {{- else if .Values.postgresql.enabled }}
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "ant-server.postgresql.secretName" . }}
+                  key: password
+            - name: DATABASE_URL
+              value: "postgresql://{{ .Values.postgresql.auth.username }}:$(POSTGRES_PASSWORD)@{{ include "ant-server.postgresql.host" . }}:5432/{{ .Values.postgresql.auth.database }}"
+            {{- else if .Values.database.url }}
+            - name: DATABASE_URL
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "ant-server.databaseSecretName" . }}
+                  key: DATABASE_URL
             {{- end }}
           {{- if .Values.livenessProbe.enabled }}
           livenessProbe:

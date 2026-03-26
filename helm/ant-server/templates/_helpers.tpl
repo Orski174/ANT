@@ -32,6 +32,18 @@ app.kubernetes.io/instance: {{ .Release.Name }}
 {{- if .Values.database.existingSecret -}}
 {{- .Values.database.existingSecret -}}
 {{- else -}}
-{{- printf "%s-db" (include "ant-server.fullname" .) -}}
+{{- include "ant-server.fullname" . -}}
+{{- end -}}
+{{- end -}}
+
+{{- define "ant-server.postgresql.host" -}}
+{{- printf "%s-postgresql" .Release.Name -}}
+{{- end -}}
+
+{{- define "ant-server.postgresql.secretName" -}}
+{{- if .Values.postgresql.auth.existingSecret -}}
+{{- .Values.postgresql.auth.existingSecret -}}
+{{- else -}}
+{{- printf "%s-postgresql" .Release.Name -}}
 {{- end -}}
 {{- end -}}

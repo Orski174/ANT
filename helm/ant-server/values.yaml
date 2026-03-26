@@ -42,8 +42,24 @@ env:
 # Prefer using existingSecret in production.
 database:
   existingSecret: ""
-  secretKey: DATABASE_URL
+  existingSecretKey: DATABASE_URL
   url: ""
+
+# In-cluster PostgreSQL mode (Bitnami chart dependency)
+postgresql:
+  enabled: false
+  image:
+    repository: bitnamilegacy/postgresql
+    tag: 16.4.0-debian-12-r9
+  auth:
+    username: ant
+    password: ant-change-me
+    database: ant
+    existingSecret: ""
+  primary:
+    persistence:
+      enabled: true
+      size: 8Gi
 
 livenessProbe:
   enabled: true
