@@ -445,7 +445,10 @@ function clearDashboard() {
   nodes.networkBadges.innerHTML       = "";
   nodes.operatorBadges.innerHTML      = "";
   nodes.measurementsBody.innerHTML    = "";
+  const dg = $("devicesGrid"); if (dg) dg.innerHTML = "";
+  $("deviceDetail").hidden = true;
   if (signalChart) { signalChart.data.datasets = []; signalChart.update(); }
+  if (deviceDetailChart) { deviceDetailChart.destroy(); deviceDetailChart = null; }
 }
 
 async function init() {
@@ -456,6 +459,7 @@ async function init() {
     renderStats();
     populateFilters();
     populateChartDeviceSelect();
+    renderDevicesGrid();
     applyView();
     await loadChart();
   } catch (err) {
@@ -468,6 +472,128 @@ async function init() {
     nodes.refreshBtn.textContent = "Refresh";
   }
 }
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Per-device stats grid + detail panel
+// ─────────────────────────────────────────────────────────────────────────────
+
+let deviceDetailChart = null;
+let activeDeviceId = null;
+
+function renderDevicesGrid() {
+  const devicesGrid = $("devicesGrid");
+  const perDevice = state.stats?.per_device || [];
+
+  if (!perDevice.length) {
+    devicesGrid.innerHTML = '<p style="color:var(--muted);padding:.5rem">No devices yet.</p>';
+    return;
+  }
+
+  devicesGrid.innerHTML = perDevice.map((d) => `
+    <div class="device-card${activeDeviceId === d.device_id ? " active" : ""}"
+         data-device="${escapeHtml(d.device_id)}"
+         role="button" tabindex="0">
+      <h4>${escapeHtml(d.model || d.device_id)}</h4>
+      ${d.model ? `<p class="device-id">${escapeHtml(d.device_id)}</p>` : ""}
+      <div style="display:flex;flex-direction:column;gap:.2rem;font-size:.82rem">
+        <span>📶 Avg signal: <strong>${d.avg_signal_power_dbm != null ? d.avg_signal_power_dbm.toFixed(1) + " dBm" : "—"}</strong></span>
+        <span>📊 Measurements: <strong>${formatNumber(d.measurement_count)}</strong></span>
+        ${d.last_seen ? `<span>🕐 Last seen: <strong>${formatDate(d.last_seen)}</strong></span>` : ""}
+      </div>
+    </div>
+  `).join("");
+
+  devicesGrid.querySelectorAll(".device-card").forEach((card) => {
+    card.addEventListener("click", () => openDeviceDetail(card.dataset.device));
+    card.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") openDeviceDetail(card.dataset.device); });
+  });
+}
+
+async function openDeviceDetail(deviceId) {
+  activeDeviceId = deviceId;
+  renderDevicesGrid();
+
+  const panel = $("deviceDetail");
+  const title = $("deviceDetailTitle");
+  const meta  = $("deviceDetailMeta");
+
+  const deviceStats = state.stats?.per_device?.find((d) => d.device_id === deviceId);
+  title.textContent = deviceStats?.model || deviceId;
+
+  meta.innerHTML = [
+    ["Device ID",      deviceId],
+    ["Model",          deviceStats?.model || "—"],
+    ["Avg Signal",     deviceStats?.avg_signal_power_dbm != null ? `${deviceStats.avg_signal_power_dbm.toFixed(1)} dBm` : "—"],
+    ["Measurements",   formatNumber(deviceStats?.measurement_count)],
+    ["Last Seen",      deviceStats?.last_seen ? formatDate(deviceStats.last_seen) : "—"],
+  ].map(([label, value]) => `
+    <div class="detail-meta-item">
+      <span>${escapeHtml(label)}</span>
+      <span>${escapeHtml(String(value))}</span>
+    </div>
+  `).join("");
+
+  panel.hidden = false;
+  panel.scrollIntoView({ behavior: "smooth", block: "start" });
+
+  // Sync the chart device selector and load chart
+  nodes.chartDeviceSelect.value = deviceId;
+  await loadChart();
+
+  // Also load a mini chart in the detail panel
+  await loadDeviceDetailChart(deviceId);
+}
+
+async function loadDeviceDetailChart(deviceId) {
+  const hours = 24;
+  try {
+    const res = await apiFetch(`/cell-data/timeseries?device_id=${encodeURIComponent(deviceId)}&hours=${hours}`);
+    if (!res.ok) return;
+    const data = await res.json();
+    const points = data.points || [];
+
+    const ctx = document.getElementById("deviceDetailChart").getContext("2d");
+    if (deviceDetailChart) deviceDetailChart.destroy();
+
+    deviceDetailChart = new Chart(ctx, {
+      type: "line",
+      data: {
+        datasets: [{
+          label: "Signal Power (dBm)",
+          data: points.map((p) => ({ x: new Date(p.timestamp), y: p.signal_power_dbm })),
+          borderColor: "#7c9cff",
+          backgroundColor: "rgba(124,156,255,0.1)",
+          fill: true,
+          tension: 0.3,
+          pointRadius: 0,
+        }],
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: { legend: { display: false } },
+        scales: {
+          x: {
+            type: "time",
+            ticks: { color: "#9ea7c2", maxTicksLimit: 6 },
+            grid: { color: "rgba(255,255,255,0.06)" },
+          },
+          y: {
+            ticks: { color: "#9ea7c2", callback: (v) => `${v} dBm` },
+            grid: { color: "rgba(255,255,255,0.06)" },
+          },
+        },
+      },
+    });
+  } catch (_) { /* silently skip if chart fails */ }
+}
+
+$("deviceDetailClose").addEventListener("click", () => {
+  $("deviceDetail").hidden = true;
+  activeDeviceId = null;
+  renderDevicesGrid();
+  if (deviceDetailChart) { deviceDetailChart.destroy(); deviceDetailChart = null; }
+});
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Bootstrap

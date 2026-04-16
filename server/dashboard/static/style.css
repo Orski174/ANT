@@ -225,7 +225,73 @@ td { color: #e5eaff; }
     .stats-grid { grid-template-columns: 1fr; }
 }
 
-/* ─── Login overlay ──────────────────────────────────────────── */
+/* ─── Devices grid ────────────────────────────────────────────── */
+
+.devices-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    gap: .75rem;
+}
+
+.device-card {
+    border: 1px solid var(--line);
+    background: rgba(255,255,255,0.03);
+    border-radius: .8rem;
+    padding: .9rem 1rem;
+    cursor: pointer;
+    transition: background .15s, border-color .15s;
+}
+
+.device-card:hover,
+.device-card.active {
+    background: rgba(124, 156, 255, 0.08);
+    border-color: var(--accent);
+}
+
+.device-card h4 {
+    margin: 0 0 .3rem;
+    font-size: .9rem;
+    font-weight: 600;
+}
+
+.device-card .device-id {
+    font-size: .75rem;
+    color: var(--muted);
+    margin-bottom: .5rem;
+    word-break: break-all;
+}
+
+/* ─── Device detail panel ─────────────────────────────────────── */
+
+.device-detail-panel {
+    border-left: 3px solid var(--accent);
+}
+
+.device-detail-panel[hidden] { display: none; }
+
+.detail-meta {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+    gap: .5rem .75rem;
+    font-size: .85rem;
+}
+
+.detail-meta-item {
+    display: flex;
+    flex-direction: column;
+    gap: .15rem;
+}
+
+.detail-meta-item span:first-child {
+    color: var(--muted);
+    font-size: .75rem;
+    text-transform: uppercase;
+    letter-spacing: .05em;
+}
+
+.detail-meta-item span:last-child {
+    font-weight: 600;
+}
 
 .login-overlay {
     position: fixed;

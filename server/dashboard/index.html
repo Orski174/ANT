@@ -74,6 +74,27 @@
         </div>
     </section>
 
+    <!-- ─── Per-Device Stats + Device Detail Panel ─── -->
+    <section class="panel">
+        <div class="panel-header">
+            <h2>Devices</h2>
+            <p style="color:var(--muted);font-size:.85rem;margin:.2rem 0 0">Click a device row to see details.</p>
+        </div>
+        <div id="devicesGrid" class="devices-grid"></div>
+    </section>
+
+    <!-- Device detail slide-in panel -->
+    <section id="deviceDetail" class="panel device-detail-panel" hidden>
+        <div class="panel-header with-controls">
+            <h2 id="deviceDetailTitle">Device Detail</h2>
+            <button id="deviceDetailClose" class="btn">✕ Close</button>
+        </div>
+        <div id="deviceDetailMeta" class="detail-meta"></div>
+        <div style="position:relative;height:220px;margin-top:.75rem">
+            <canvas id="deviceDetailChart"></canvas>
+        </div>
+    </section>
+
     <!-- ─── Signal Over Time chart ─── -->
     <section class="panel">
         <div class="panel-header with-controls">
