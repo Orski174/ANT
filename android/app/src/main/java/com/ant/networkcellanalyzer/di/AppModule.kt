@@ -5,6 +5,7 @@ import android.content.Context
 import android.os.Build
 import android.provider.Settings
 import com.ant.networkcellanalyzer.BuildConfig
+import com.ant.networkcellanalyzer.data.auth.AuthInterceptor
 import com.ant.networkcellanalyzer.data.remote.CellDataRepositoryImpl
 import com.ant.networkcellanalyzer.data.remote.DeviceIdentity
 import com.ant.networkcellanalyzer.data.remote.api.CellAnalyzerApiService
@@ -35,7 +36,7 @@ object AppModule {
 
     @Provides
     @Singleton
-    fun provideOkHttpClient(): OkHttpClient {
+    fun provideOkHttpClient(authInterceptor: AuthInterceptor): OkHttpClient {
         val logging = HttpLoggingInterceptor().apply {
             level = if (BuildConfig.DEBUG)
                 HttpLoggingInterceptor.Level.BODY
@@ -43,6 +44,7 @@ object AppModule {
                 HttpLoggingInterceptor.Level.NONE
         }
         return OkHttpClient.Builder()
+            .addInterceptor(authInterceptor)
             .addInterceptor(logging)
             .connectTimeout(15, TimeUnit.SECONDS)
             .readTimeout(30, TimeUnit.SECONDS)

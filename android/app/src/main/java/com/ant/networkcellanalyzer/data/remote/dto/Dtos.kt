@@ -72,3 +72,16 @@ data class DeviceStatsDto(
     @Json(name = "measurement_count") val measurementCount: Int,
     @Json(name = "last_seen") val lastSeen: String?,
 )
+
+@JsonClass(generateAdapter = true)
+data class TokenResponse(
+    @Json(name = "access_token") val accessToken: String,
+    @Json(name = "token_type") val tokenType: String,
+)
+
+@JsonClass(generateAdapter = true)
+data class RegisterRequest(
+    @Json(name = "username") val username: String,
+    @Json(name = "email") val email: String,
+    @Json(name = "password") val password: String,
+)

@@ -69,7 +69,27 @@ class MonitorViewModel @Inject constructor(
         }
     }
 
+    @SuppressLint("MissingPermission")
+    fun refresh() {
+        viewModelScope.launch {
+            _uiState.value = _uiState.value.copy(isLoading = true, error = null)
+            val measurement = collector.collect()
+            if (measurement != null) {
+                _uiState.value = _uiState.value.copy(measurement = measurement, isLoading = false)
+                launch {
+                    val result = repository.submitMeasurement(measurement)
+                    _uiState.value = _uiState.value.copy(lastSubmitSuccess = result.isSuccess)
+                }
+            } else {
+                _uiState.value = _uiState.value.copy(
+                    isLoading = false,
+                    error = "Unable to read cell info. Check location permissions.",
+                )
+            }
+        }
+    }
+
     companion object {
-        private const val POLL_INTERVAL_MS = 10_000L
+        private const val POLL_INTERVAL_MS = 3_000L
     }
 }

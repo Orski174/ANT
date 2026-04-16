@@ -8,10 +8,13 @@ import androidx.compose.material.icons.filled.NetworkCell
 import androidx.compose.material.icons.filled.SignalCellular4Bar
 import androidx.compose.material.icons.filled.Wifi
 import androidx.compose.material3.*
+import androidx.compose.material3.pulltorefresh.PullToRefreshContainer
+import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -22,7 +25,7 @@ import com.google.accompanist.permissions.rememberMultiplePermissionsState
 /**
  * Real-time cellular monitoring screen.
  *
- * Shows live cell data updated every 10 seconds.
+ * Shows live cell data updated every 3 seconds.
  * Requests location + phone-state permissions before reading cell info.
  */
 @OptIn(ExperimentalPermissionsApi::class, ExperimentalMaterial3Api::class)
@@ -72,6 +75,14 @@ fun MonitorScreen() {
 @Composable
 private fun MonitorContent(viewModel: MonitorViewModel = hiltViewModel()) {
     val uiState by viewModel.uiState.collectAsState()
+    val pullToRefreshState = rememberPullToRefreshState()
+
+    if (pullToRefreshState.isRefreshing) {
+        LaunchedEffect(true) {
+            viewModel.refresh()
+            pullToRefreshState.endRefresh()
+        }
+    }
 
     Scaffold(
         topBar = {
@@ -83,43 +94,53 @@ private fun MonitorContent(viewModel: MonitorViewModel = hiltViewModel()) {
             )
         }
     ) { padding ->
-        Column(
+        Box(
             modifier = Modifier
-                .padding(padding)
-                .padding(16.dp)
-                .fillMaxSize()
-                .verticalScroll(rememberScrollState()),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+                .nestedScroll(pullToRefreshState.nestedScrollConnection)
+                .padding(padding),
         ) {
-            // Upload status indicator
-            uiState.lastSubmitSuccess?.let { success ->
-                val color = if (success) MaterialTheme.colorScheme.tertiary
-                            else MaterialTheme.colorScheme.error
-                val label = if (success) "✓ Data sent to server" else "✗ Failed to send data"
-                Surface(color = color.copy(alpha = 0.15f), shape = MaterialTheme.shapes.small) {
-                    Text(
-                        text = label,
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = color,
-                    )
+            Column(
+                modifier = Modifier
+                    .padding(16.dp)
+                    .fillMaxSize()
+                    .verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                // Upload status indicator
+                uiState.lastSubmitSuccess?.let { success ->
+                    val color = if (success) MaterialTheme.colorScheme.tertiary
+                                else MaterialTheme.colorScheme.error
+                    val label = if (success) "✓ Data sent to server" else "✗ Failed to send data"
+                    Surface(color = color.copy(alpha = 0.15f), shape = MaterialTheme.shapes.small) {
+                        Text(
+                            text = label,
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = color,
+                        )
+                    }
+                }
+
+                when {
+                    uiState.isLoading && uiState.measurement == null ->
+                        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                            CircularProgressIndicator()
+                        }
+                    uiState.error != null ->
+                        ErrorCard(message = uiState.error!!)
+                    uiState.measurement != null ->
+                        MeasurementCard(measurement = uiState.measurement!!)
+                }
+
+                if (uiState.isLoading && uiState.measurement != null) {
+                    LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
                 }
             }
 
-            when {
-                uiState.isLoading && uiState.measurement == null ->
-                    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                        CircularProgressIndicator()
-                    }
-                uiState.error != null ->
-                    ErrorCard(message = uiState.error!!)
-                uiState.measurement != null ->
-                    MeasurementCard(measurement = uiState.measurement!!)
-            }
-
-            if (uiState.isLoading && uiState.measurement != null) {
-                LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
-            }
+            PullToRefreshContainer(
+                state = pullToRefreshState,
+                modifier = Modifier.align(Alignment.TopCenter),
+            )
         }
     }
 }
