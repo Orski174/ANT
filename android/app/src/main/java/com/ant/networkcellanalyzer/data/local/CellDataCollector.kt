@@ -73,29 +73,29 @@ class CellDataCollector(private val context: Context) {
         mccMnc: String?,
         networkType: String?,
     ): CellMeasurement {
-        return when (cell) {
-            is CellInfoLte -> CellMeasurement(
+        return when {
+            cell is CellInfoLte -> CellMeasurement(
                 operatorName = operatorName,
                 mccMnc = mccMnc,
                 networkType = "4G",
                 signalPowerDbm = cell.cellSignalStrength.dbm.toDouble().takeIf { it != Int.MAX_VALUE.toDouble() },
                 snrDb = cell.cellSignalStrength.rssnr.toDouble().takeIf { it != Int.MAX_VALUE.toDouble() },
-                frequencyBand = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q)
+                frequencyBand = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R)
                     "Band ${cell.cellIdentity.bands.firstOrNull() ?: "?"}" else null,
                 cellId = cell.cellIdentity.ci.takeIf { it != Int.MAX_VALUE }?.toString(),
                 measuredAt = Instant.now(),
             )
-            is CellInfoWcdma -> CellMeasurement(
+            cell is CellInfoWcdma -> CellMeasurement(
                 operatorName = operatorName,
                 mccMnc = mccMnc,
                 networkType = "3G",
                 signalPowerDbm = cell.cellSignalStrength.dbm.toDouble().takeIf { it != Int.MAX_VALUE.toDouble() },
-                snrDb = null, // not available for WCDMA
+                snrDb = null,
                 frequencyBand = null,
                 cellId = cell.cellIdentity.cid.takeIf { it != Int.MAX_VALUE }?.toString(),
                 measuredAt = Instant.now(),
             )
-            is CellInfoGsm -> CellMeasurement(
+            cell is CellInfoGsm -> CellMeasurement(
                 operatorName = operatorName,
                 mccMnc = mccMnc,
                 networkType = "2G",
@@ -105,23 +105,8 @@ class CellDataCollector(private val context: Context) {
                 cellId = cell.cellIdentity.cid.takeIf { it != Int.MAX_VALUE }?.toString(),
                 measuredAt = Instant.now(),
             )
-            is CellInfoNr -> {
-                val nrIdentity = cell.cellIdentity as? CellIdentityNr
-                val nrSignal = cell.cellSignalStrength as? CellSignalStrengthNr
-                CellMeasurement(
-                    operatorName = operatorName,
-                    mccMnc = mccMnc,
-                    networkType = "5G",
-                    signalPowerDbm = nrSignal?.dbm?.toDouble()?.takeIf { it != Int.MAX_VALUE.toDouble() },
-                    snrDb = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                        nrSignal?.ssSinr?.toDouble()?.takeIf { it != Int.MAX_VALUE.toDouble() }
-                    } else null,
-                    frequencyBand = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q)
-                        "Band ${nrIdentity?.bands?.firstOrNull() ?: "?"}" else null,
-                    cellId = nrIdentity?.nci?.takeIf { it != Long.MAX_VALUE }?.toString(),
-                    measuredAt = Instant.now(),
-                )
-            }
+            Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && cell is CellInfoNr ->
+                extractNrMeasurement(cell, operatorName, mccMnc)
             else -> CellMeasurement(
                 operatorName = operatorName,
                 mccMnc = mccMnc,
@@ -133,6 +118,27 @@ class CellDataCollector(private val context: Context) {
                 measuredAt = Instant.now(),
             )
         }
+    }
+
+    @androidx.annotation.RequiresApi(Build.VERSION_CODES.Q)
+    private fun extractNrMeasurement(
+        cell: CellInfoNr,
+        operatorName: String?,
+        mccMnc: String?,
+    ): CellMeasurement {
+        val nrIdentity = cell.cellIdentity as? CellIdentityNr
+        val nrSignal = cell.cellSignalStrength as? CellSignalStrengthNr
+        return CellMeasurement(
+            operatorName = operatorName,
+            mccMnc = mccMnc,
+            networkType = "5G",
+            signalPowerDbm = nrSignal?.dbm?.toDouble()?.takeIf { it != Int.MAX_VALUE.toDouble() },
+            snrDb = nrSignal?.ssSinr?.toDouble()?.takeIf { it != Int.MAX_VALUE.toDouble() },
+            frequencyBand = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R)
+                "Band ${nrIdentity?.bands?.firstOrNull() ?: "?"}" else null,
+            cellId = nrIdentity?.nci?.takeIf { it != Long.MAX_VALUE }?.toString(),
+            measuredAt = Instant.now(),
+        )
     }
 
     /** Maps Android TelephonyManager network-type constant to a human-readable label. */

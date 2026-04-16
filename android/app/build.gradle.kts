@@ -83,7 +83,7 @@ dependencies {
     implementation(libs.accompanist.permissions)
 
     // Encrypted storage for auth token
-    implementation("androidx.security:security-crypto:1.1.0-alpha06")
+    implementation(libs.security.crypto)
 
     // Tests
     testImplementation(libs.junit)
