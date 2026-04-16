@@ -3,7 +3,33 @@ Pydantic schemas for request validation and response serialization.
 """
 from datetime import datetime
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, EmailStr, Field
+
+
+# ─────────────────── Auth ───────────────────
+
+class UserCreate(BaseModel):
+    """Payload for POST /auth/register."""
+    username: str = Field(..., min_length=3, max_length=64)
+    email: EmailStr
+    password: str = Field(..., min_length=8)
+
+
+class UserResponse(BaseModel):
+    """User details returned after registration or profile lookup."""
+    id: int
+    username: str
+    email: str
+    is_admin: bool
+    created_at: datetime
+
+    model_config = {"from_attributes": True}
+
+
+class Token(BaseModel):
+    """JWT access token response."""
+    access_token: str
+    token_type: str = "bearer"
 
 
 # ─────────────────── Device ───────────────────
@@ -21,12 +47,14 @@ class CellDataCreate(BaseModel):
     device: DeviceInfo
     operator_name: str | None = Field(None, description="Carrier/operator name")
     mcc_mnc: str | None = Field(None, description="MCC+MNC of the operator (e.g., '26001')")
-    network_type: str | None = Field(None, description="Network technology: 2G, 3G, 4G")
+    network_type: str | None = Field(None, description="Network technology: 2G, 3G, 4G, 5G")
     signal_power_dbm: float | None = Field(None, description="Signal power in dBm")
     snr_db: float | None = Field(None, description="Signal-to-Noise Ratio in dB")
     frequency_band: str | None = Field(None, description="Frequency band (e.g., 'Band 3')")
     cell_id: str | None = Field(None, description="Cell tower identifier")
     measured_at: datetime = Field(..., description="ISO-8601 timestamp of measurement (device clock)")
+    latitude: float | None = Field(None, description="Last known GPS latitude of device")
+    longitude: float | None = Field(None, description="Last known GPS longitude of device")
 
     model_config = {
         "json_schema_extra": {
@@ -71,6 +99,8 @@ class MeasurementItem(BaseModel):
     snr_db: float | None
     frequency_band: str | None
     cell_id: str | None
+    latitude: float | None
+    longitude: float | None
     measured_at: datetime
     received_at: datetime
 
@@ -149,3 +179,22 @@ class StatsResponse(BaseModel):
             }
         }
     }
+
+
+# ─────────────────── Timeseries ───────────────────
+
+class TimeseriesPoint(BaseModel):
+    """A single data point in a signal time-series response."""
+    timestamp: datetime
+    signal_power_dbm: float | None
+    snr_db: float | None
+    network_type: str | None
+    latitude: float | None
+    longitude: float | None
+
+
+class TimeseriesResponse(BaseModel):
+    """Signal time-series for a single device over a given hour window."""
+    device_id: str
+    hours: int
+    points: list[TimeseriesPoint]

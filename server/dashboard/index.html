@@ -8,17 +8,46 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="/dashboard/static/style.css" />
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-adapter-date-fns@3.0.0/dist/chartjs-adapter-date-fns.bundle.min.js"></script>
 </head>
 <body>
+
+<!-- ═══════════════════════════════════════ LOGIN OVERLAY ══ -->
+<div id="loginOverlay" class="login-overlay" hidden>
+    <div class="login-card">
+        <p class="eyebrow" style="text-align:center">Network Cell Analyzer</p>
+        <h2 style="margin:.3rem 0 1.2rem;text-align:center">Sign In</h2>
+        <div id="loginError" class="login-error" hidden></div>
+        <label>
+            Username
+            <input id="loginUsername" type="text" autocomplete="username" placeholder="username" />
+        </label>
+        <label style="margin-top:.75rem">
+            Password
+            <input id="loginPassword" type="password" autocomplete="current-password" placeholder="••••••••" />
+        </label>
+        <button id="loginBtn" class="btn btn-primary" style="width:100%;margin-top:1.2rem">Sign In</button>
+        <p style="text-align:center;margin-top:.8rem;font-size:.85rem;color:var(--muted)">
+            No account? Register via the API at <code>/auth/register</code>.
+        </p>
+    </div>
+</div>
+
 <div class="app-shell">
     <header class="header">
         <div>
             <p class="eyebrow">Network Cell Analyzer</p>
             <h1>Live Dashboard</h1>
-            <p class="subtitle">General stats + local filtering, sorting, and search on recent measurements.</p>
+            <p class="subtitle">Stats and recent measurements scoped to your account.</p>
         </div>
         <div class="header-actions">
+            <label class="autorefresh-label">
+                <input id="autoRefreshToggle" type="checkbox" />
+                Auto-refresh (30s)
+            </label>
             <button id="refreshBtn" class="btn btn-primary">Refresh</button>
+            <button id="logoutBtn" class="btn">Sign Out</button>
         </div>
     </header>
 
@@ -45,10 +74,39 @@
         </div>
     </section>
 
+    <!-- ─── Signal Over Time chart ─── -->
+    <section class="panel">
+        <div class="panel-header with-controls">
+            <h2>Signal Over Time</h2>
+            <div style="display:flex;gap:.6rem;align-items:center">
+                <label style="flex-direction:row;align-items:center;gap:.4rem;color:var(--text)">
+                    Device
+                    <select id="chartDeviceSelect" style="min-width:140px"></select>
+                </label>
+                <label style="flex-direction:row;align-items:center;gap:.4rem;color:var(--text)">
+                    Hours
+                    <select id="chartHoursSelect">
+                        <option value="6">6h</option>
+                        <option value="24" selected>24h</option>
+                        <option value="72">72h</option>
+                        <option value="168">7d</option>
+                    </select>
+                </label>
+            </div>
+        </div>
+        <div style="position:relative;height:260px">
+            <canvas id="signalChart"></canvas>
+            <p id="chartEmpty" class="empty" hidden>No data for this device / time window.</p>
+        </div>
+    </section>
+
     <section class="panel">
         <div class="panel-header with-controls">
             <h2>Measurements</h2>
-            <p id="resultsMeta"></p>
+            <div style="display:flex;align-items:center;gap:.6rem">
+                <p id="resultsMeta" style="margin:0;color:var(--muted);font-size:.9rem"></p>
+                <button id="exportBtn" class="btn">Export CSV</button>
+            </div>
         </div>
 
         <div class="controls-grid">

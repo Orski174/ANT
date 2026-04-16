@@ -2,15 +2,17 @@
 SQLAlchemy ORM models for the Network Cell Analyzer database.
 
 Tables:
-  - devices      : Registered Android devices
+  - users        : Registered user accounts
+  - devices      : Registered Android devices (owned by a user)
   - operators    : Cellular network operators
-  - network_types: Network technology types (2G/3G/4G)
+  - network_types: Network technology types (2G/3G/4G/5G)
   - measurements : Time-series cell measurements from devices
 """
 from datetime import datetime, timezone
 
 from sqlalchemy import (
     BigInteger,
+    Boolean,
     DateTime,
     Float,
     ForeignKey,
@@ -24,6 +26,23 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 from database import Base
 
 
+class User(Base):
+    """Represents a registered user account."""
+
+    __tablename__ = "users"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    username: Mapped[str] = mapped_column(String(64), unique=True, nullable=False, index=True)
+    email: Mapped[str] = mapped_column(String(256), unique=True, nullable=False, index=True)
+    hashed_password: Mapped[str] = mapped_column(String(256), nullable=False)
+    is_admin: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime, default=lambda: datetime.now(timezone.utc), nullable=False
+    )
+
+    devices: Mapped[list["Device"]] = relationship("Device", back_populates="owner")
+
+
 class Device(Base):
     """Represents a registered Android device."""
 
@@ -34,8 +53,15 @@ class Device(Base):
     model: Mapped[str | None] = mapped_column(String(128), nullable=True)
     last_ip: Mapped[str | None] = mapped_column(String(45), nullable=True)  # supports IPv6
     last_seen: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
-    created_at: Mapped[datetime] = mapped_column(DateTime, default=lambda: datetime.now(timezone.utc), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime, default=lambda: datetime.now(timezone.utc), nullable=False
+    )
+    # Nullable for migration safety; populated for all new devices
+    user_id: Mapped[int | None] = mapped_column(
+        Integer, ForeignKey("users.id"), nullable=True, index=True
+    )
 
+    owner: Mapped["User | None"] = relationship("User", back_populates="devices")
     measurements: Mapped[list["Measurement"]] = relationship("Measurement", back_populates="device")
 
 
@@ -81,6 +107,10 @@ class Measurement(Base):
     snr_db: Mapped[float | None] = mapped_column(Float, nullable=True)
     frequency_band: Mapped[str | None] = mapped_column(String(32), nullable=True)
     cell_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
+
+    # Optional GPS location (last known cached position from device)
+    latitude: Mapped[float | None] = mapped_column(Float, nullable=True)
+    longitude: Mapped[float | None] = mapped_column(Float, nullable=True)
 
     # Timestamp reported by the device (client-side)
     measured_at: Mapped[datetime] = mapped_column(DateTime, nullable=False)

@@ -13,10 +13,14 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
+from slowapi import _rate_limit_exceeded_handler
+from slowapi.errors import RateLimitExceeded
 
 import database as _database
 from database import Base
+from limiter import limiter
 from routers import cell_data, stats
+from routers.auth import router as auth_router
 
 load_dotenv()
 
@@ -44,6 +48,10 @@ app = FastAPI(
     lifespan=lifespan,
 )
 
+# ── Rate limiting ────────────────────────────────────────────────────────────
+app.state.limiter = limiter
+app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
+
 # Allow all origins for development; tighten in production
 app.add_middleware(
     CORSMiddleware,
@@ -60,6 +68,7 @@ app.mount(
 )
 
 # ── Register routers ────────────────────────────────────────────────────────
+app.include_router(auth_router)
 app.include_router(cell_data.router)
 app.include_router(stats.router)
 

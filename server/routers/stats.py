@@ -8,7 +8,8 @@ from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from database import get_db
-from models import Device, Measurement, NetworkType, Operator
+from models import Device, Measurement, NetworkType, Operator, User
+from routers.auth import get_current_user
 from schemas import DeviceStats, NetworkTypeStats, OperatorStats, StatsResponse
 
 router = APIRouter(prefix="/stats", tags=["Statistics"])
@@ -19,7 +20,8 @@ router = APIRouter(prefix="/stats", tags=["Statistics"])
     response_model=StatsResponse,
     summary="Get aggregated statistics",
     description=(
-        "Returns aggregated cellular statistics. "
+        "Returns aggregated cellular statistics scoped to the authenticated user's devices. "
+        "Admin users see all data. "
         "Results can be filtered with `from_date` and `to_date` query parameters (ISO-8601)."
     ),
 )
@@ -27,9 +29,11 @@ def get_stats(
     from_date: datetime | None = Query(None, description="Start of date range (inclusive), ISO-8601"),
     to_date: datetime | None = Query(None, description="End of date range (inclusive), ISO-8601"),
     db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
 ) -> StatsResponse:
     """
-    Compute and return statistics across all measurements, optionally within a date window.
+    Compute and return statistics across all measurements for the current user,
+    optionally within a date window. Admins see all devices.
 
     Returns:
         - Average connectivity time per operator
@@ -38,8 +42,9 @@ def get_stats(
         - Average SNR/SINR per network type
         - Average signal power per device
     """
-    # Base query – apply date filters if supplied
-    base_q = db.query(Measurement)
+    base_q = db.query(Measurement).join(Device, Measurement.device_id == Device.id)
+    if not current_user.is_admin:
+        base_q = base_q.filter(Device.user_id == current_user.id)
     if from_date:
         base_q = base_q.filter(Measurement.measured_at >= from_date)
     if to_date:
@@ -111,9 +116,9 @@ def get_stats(
         )
 
     # ── Per-device stats ───────────────────────────────────────────────────────
+    # Device is already joined in base_q; do not re-join here.
     device_rows = (
-        base_q.join(Device, Measurement.device_id == Device.id)
-        .with_entities(
+        base_q.with_entities(
             Device.device_id,
             Device.model,
             Device.last_seen,

@@ -20,15 +20,15 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables.useSupportLibrary = true
 
-        // Base URL is configured via build config so it can be changed per build type
-        buildConfigField("String", "SERVER_BASE_URL", "\"http://192.168.0.238:8000/\"")
+        // Base URL is hardcoded to the production server for all build types
+        buildConfigField("String", "SERVER_BASE_URL", "\"https://ant.jellyor.net/\"")
     }
 
     buildTypes {
         release {
             isMinifyEnabled = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
-            buildConfigField("String", "SERVER_BASE_URL", "\"http://your-production-server/\"")
+            // SERVER_BASE_URL is set in defaultConfig and applies to all build types
         }
     }
 
@@ -81,6 +81,9 @@ dependencies {
 
     // Permissions helper
     implementation(libs.accompanist.permissions)
+
+    // Encrypted storage for auth token
+    implementation("androidx.security:security-crypto:1.1.0-alpha06")
 
     // Tests
     testImplementation(libs.junit)
