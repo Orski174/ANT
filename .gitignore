@@ -36,5 +36,21 @@ android/*.hprof
 .idea/
 *.swp
 *.swo
+.vscode/
+
+# AI / Copilot configuration (local only — not committed)
+CLAUDE.md
+AGENTS.md
+.cursorrules
+.cursor/
+.windsurfrules
+.clinerules
+.cline_rules
+CONVENTIONS.md
+AIDER_CONVENTIONS.md
+.github/copilot-instructions.md
+.github/copilot-setup-steps.yml
+.github/skills/
+
 helm/ant-server/charts/postgresql-15.5.31.tgz
 helm/ant-server/Chart.lock
