@@ -85,3 +85,43 @@ data class RegisterRequest(
     @Json(name = "email") val email: String,
     @Json(name = "password") val password: String,
 )
+
+// ── Measurement list ──────────────────────────────────────────────────────────
+
+@JsonClass(generateAdapter = true)
+data class MeasurementListResponseDto(
+    @Json(name = "total_items") val totalItems: Int,
+    @Json(name = "items") val items: List<MeasurementItemDto>,
+)
+
+@JsonClass(generateAdapter = true)
+data class MeasurementItemDto(
+    @Json(name = "id") val id: Long,
+    @Json(name = "device_id") val deviceId: String,
+    @Json(name = "device_model") val deviceModel: String?,
+    @Json(name = "operator_name") val operatorName: String?,
+    @Json(name = "network_type") val networkType: String?,
+    @Json(name = "signal_power_dbm") val signalPowerDbm: Double?,
+    @Json(name = "snr_db") val snrDb: Double?,
+    @Json(name = "frequency_band") val frequencyBand: String?,
+    @Json(name = "cell_id") val cellId: String?,
+    @Json(name = "measured_at") val measuredAt: String,
+    @Json(name = "received_at") val receivedAt: String,
+)
+
+// ── Timeseries ────────────────────────────────────────────────────────────────
+
+@JsonClass(generateAdapter = true)
+data class TimeseriesResponseDto(
+    @Json(name = "device_id") val deviceId: String,
+    @Json(name = "hours") val hours: Int,
+    @Json(name = "points") val points: List<TimeseriesPointDto>,
+)
+
+@JsonClass(generateAdapter = true)
+data class TimeseriesPointDto(
+    @Json(name = "timestamp") val timestamp: String,
+    @Json(name = "signal_power_dbm") val signalPowerDbm: Double?,
+    @Json(name = "snr_db") val snrDb: Double?,
+    @Json(name = "network_type") val networkType: String?,
+)

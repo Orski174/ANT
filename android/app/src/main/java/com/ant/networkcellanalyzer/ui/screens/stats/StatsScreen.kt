@@ -1,5 +1,6 @@
 package com.ant.networkcellanalyzer.ui.screens.stats
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -24,7 +25,10 @@ import java.time.format.DateTimeFormatter
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun StatsScreen(viewModel: StatsViewModel = hiltViewModel()) {
+fun StatsScreen(
+    viewModel: StatsViewModel = hiltViewModel(),
+    onDeviceClick: (String) -> Unit = {},
+) {
     val uiState by viewModel.uiState.collectAsState()
 
     Scaffold(
@@ -82,7 +86,7 @@ fun StatsScreen(viewModel: StatsViewModel = hiltViewModel()) {
                     items(stats.perNetworkType) { NetworkTypeStatRow(it) }
 
                     item { SectionHeader("By Device") }
-                    items(stats.perDevice) { DeviceStatRow(it) }
+                    items(stats.perDevice) { DeviceStatRow(it, onClick = { onDeviceClick(it.deviceId) }) }
                 }
             }
         }
@@ -186,10 +190,17 @@ private fun NetworkTypeStatRow(stat: NetworkTypeStats) {
 }
 
 @Composable
-private fun DeviceStatRow(stat: DeviceStats) {
-    Card(modifier = Modifier.fillMaxWidth()) {
+private fun DeviceStatRow(stat: DeviceStats, onClick: () -> Unit = {}) {
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick),
+    ) {
         Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(stat.model ?: stat.deviceId, fontWeight = FontWeight.SemiBold)
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                Text(stat.model ?: stat.deviceId, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                Text("›", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
+            }
             if (stat.model != null) Text(stat.deviceId, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             StatLine("Avg signal power", stat.avgSignalPowerDbm?.let { "$it dBm" } ?: "–")
             StatLine("Measurements", stat.measurementCount.toString())

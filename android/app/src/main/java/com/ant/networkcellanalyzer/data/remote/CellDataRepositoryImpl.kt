@@ -8,10 +8,6 @@ import java.time.Instant
 import javax.inject.Inject
 import javax.inject.Singleton
 
-/**
- * Production implementation of [CellDataRepository].
- * Delegates to [CellAnalyzerApiService] over Retrofit and maps DTOs to domain models.
- */
 @Singleton
 class CellDataRepositoryImpl @Inject constructor(
     private val api: CellAnalyzerApiService,
@@ -36,11 +32,21 @@ class CellDataRepositoryImpl @Inject constructor(
                     measuredAt = measurement.measuredAt.toString(),
                 )
             )
-        }.map { /* discard response body */ }
+        }.map { }
 
     override suspend fun fetchStats(fromIso: String?, toIso: String?): Result<Stats> =
         runCatching {
             api.getStats(fromDate = fromIso, toDate = toIso).toDomain()
+        }
+
+    override suspend fun fetchMeasurements(limit: Int): Result<List<MeasurementRecord>> =
+        runCatching {
+            api.getMeasurements(limit = limit).items.map { it.toDomain() }
+        }
+
+    override suspend fun fetchTimeseries(deviceId: String, hours: Int): Result<DeviceTimeseries> =
+        runCatching {
+            api.getTimeseries(deviceId = deviceId, hours = hours).toDomain()
         }
 
     // ── DTO → Domain mappers ──────────────────────────────────────────────────
@@ -76,9 +82,33 @@ class CellDataRepositoryImpl @Inject constructor(
         measurementCount = measurementCount,
         lastSeen = lastSeen?.let { Instant.parse(it) },
     )
+
+    private fun MeasurementItemDto.toDomain() = MeasurementRecord(
+        id = id,
+        deviceId = deviceId,
+        deviceModel = deviceModel,
+        operatorName = operatorName,
+        networkType = networkType,
+        signalPowerDbm = signalPowerDbm,
+        snrDb = snrDb,
+        frequencyBand = frequencyBand,
+        cellId = cellId,
+        measuredAt = Instant.parse(measuredAt),
+        receivedAt = Instant.parse(receivedAt),
+    )
+
+    private fun TimeseriesResponseDto.toDomain() = DeviceTimeseries(
+        deviceId = deviceId,
+        hours = hours,
+        points = points.map { it.toDomain() },
+    )
+
+    private fun TimeseriesPointDto.toDomain() = TimeseriesPoint(
+        timestamp = Instant.parse(timestamp),
+        signalPowerDbm = signalPowerDbm,
+        snrDb = snrDb,
+        networkType = networkType,
+    )
 }
 
-/**
- * Holds immutable device identity metadata injected at startup.
- */
 data class DeviceIdentity(val deviceId: String, val model: String?)
