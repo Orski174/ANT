@@ -10,6 +10,7 @@ from pathlib import Path
 import uvicorn
 from dotenv import load_dotenv
 from fastapi import FastAPI
+from sqlalchemy import text
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
@@ -26,6 +27,26 @@ from routers.auth import _hash_password, router as auth_router
 load_dotenv()
 
 DASHBOARD_DIR = Path(__file__).resolve().parent / "dashboard"
+
+
+def _run_schema_migrations() -> None:
+    """Apply incremental schema changes that create_all cannot handle.
+
+    Uses ADD COLUMN IF NOT EXISTS so every statement is safe to run on every
+    startup — it becomes a no-op when the column already exists.
+    """
+    migrations = [
+        # v2: GPS columns on measurements
+        "ALTER TABLE measurements ADD COLUMN IF NOT EXISTS latitude DOUBLE PRECISION",
+        "ALTER TABLE measurements ADD COLUMN IF NOT EXISTS longitude DOUBLE PRECISION",
+        # v2: user ownership on devices
+        "ALTER TABLE devices ADD COLUMN IF NOT EXISTS user_id INTEGER REFERENCES users(id)",
+        # v2: admin flag on users
+        "ALTER TABLE users ADD COLUMN IF NOT EXISTS is_admin BOOLEAN NOT NULL DEFAULT FALSE",
+    ]
+    with _database.engine.begin() as conn:
+        for stmt in migrations:
+            conn.execute(text(stmt))
 
 
 def _ensure_admin_user() -> None:
@@ -63,6 +84,7 @@ def _ensure_admin_user() -> None:
 async def lifespan(application: FastAPI):
     """Create all database tables on startup, then seed the admin account."""
     Base.metadata.create_all(bind=_database.engine)
+    _run_schema_migrations()
     _ensure_admin_user()
     yield
 
