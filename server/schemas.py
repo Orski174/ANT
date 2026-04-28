@@ -1,9 +1,26 @@
 """
 Pydantic schemas for request validation and response serialization.
 """
-from datetime import datetime
+from datetime import datetime, timezone
+from typing import Annotated
 
 from pydantic import BaseModel, EmailStr, Field
+from pydantic.functional_serializers import PlainSerializer
+
+
+def _utc_isoformat(v: datetime) -> str:
+    """Serialise a datetime to ISO-8601 with a Z UTC suffix.
+
+    Naive datetimes are assumed to be UTC (as stored by SQLAlchemy's
+    DateTime columns backed by PostgreSQL TIMESTAMP WITHOUT TIME ZONE).
+    """
+    if v.tzinfo is None:
+        return v.isoformat() + "Z"
+    return v.astimezone(timezone.utc).isoformat().replace("+00:00", "Z")
+
+
+# Annotated datetime type that always serialises to ISO-8601 with Z suffix
+UtcDatetime = Annotated[datetime, PlainSerializer(_utc_isoformat, return_type=str, when_used="json")]
 
 
 # ─────────────────── Auth ───────────────────
@@ -21,7 +38,7 @@ class UserResponse(BaseModel):
     username: str
     email: str
     is_admin: bool
-    created_at: datetime
+    created_at: UtcDatetime
 
     model_config = {"from_attributes": True}
 
@@ -81,8 +98,8 @@ class CellDataResponse(BaseModel):
     operator_name: str | None
     signal_power_dbm: float | None
     snr_db: float | None
-    measured_at: datetime
-    received_at: datetime
+    measured_at: UtcDatetime
+    received_at: UtcDatetime
 
     model_config = {"from_attributes": True}
 
@@ -101,8 +118,8 @@ class MeasurementItem(BaseModel):
     cell_id: str | None
     latitude: float | None
     longitude: float | None
-    measured_at: datetime
-    received_at: datetime
+    measured_at: UtcDatetime
+    received_at: UtcDatetime
 
 
 class MeasurementListResponse(BaseModel):
@@ -135,13 +152,13 @@ class DeviceStats(BaseModel):
     model: str | None
     avg_signal_power_dbm: float | None
     measurement_count: int
-    last_seen: datetime | None
+    last_seen: UtcDatetime | None
 
 
 class StatsResponse(BaseModel):
     """Full statistics response returned by GET /stats."""
-    from_date: datetime | None
-    to_date: datetime | None
+    from_date: UtcDatetime | None
+    to_date: UtcDatetime | None
     total_measurements: int
     connected_devices: int
     per_operator: list[OperatorStats]
@@ -185,7 +202,7 @@ class StatsResponse(BaseModel):
 
 class TimeseriesPoint(BaseModel):
     """A single data point in a signal time-series response."""
-    timestamp: datetime
+    timestamp: UtcDatetime
     signal_power_dbm: float | None
     snr_db: float | None
     network_type: str | None

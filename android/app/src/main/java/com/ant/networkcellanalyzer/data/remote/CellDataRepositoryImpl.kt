@@ -5,6 +5,10 @@ import com.ant.networkcellanalyzer.data.remote.dto.*
 import com.ant.networkcellanalyzer.domain.model.*
 import com.ant.networkcellanalyzer.domain.repository.CellDataRepository
 import java.time.Instant
+import java.time.LocalDateTime
+import java.time.ZoneOffset
+import java.time.format.DateTimeFormatter
+import java.time.format.DateTimeParseException
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -52,8 +56,8 @@ class CellDataRepositoryImpl @Inject constructor(
     // ── DTO → Domain mappers ──────────────────────────────────────────────────
 
     private fun StatsResponse.toDomain() = Stats(
-        fromDate = fromDate?.let { Instant.parse(it) },
-        toDate = toDate?.let { Instant.parse(it) },
+        fromDate = fromDate?.toInstant(),
+        toDate = toDate?.toInstant(),
         totalMeasurements = totalMeasurements,
         connectedDevices = connectedDevices,
         perOperator = perOperator.map { it.toDomain() },
@@ -80,7 +84,7 @@ class CellDataRepositoryImpl @Inject constructor(
         model = model,
         avgSignalPowerDbm = avgSignalPowerDbm,
         measurementCount = measurementCount,
-        lastSeen = lastSeen?.let { Instant.parse(it) },
+        lastSeen = lastSeen?.toInstant(),
     )
 
     private fun MeasurementItemDto.toDomain() = MeasurementRecord(
@@ -93,8 +97,8 @@ class CellDataRepositoryImpl @Inject constructor(
         snrDb = snrDb,
         frequencyBand = frequencyBand,
         cellId = cellId,
-        measuredAt = Instant.parse(measuredAt),
-        receivedAt = Instant.parse(receivedAt),
+        measuredAt = measuredAt.toInstant(),
+        receivedAt = receivedAt.toInstant(),
     )
 
     private fun TimeseriesResponseDto.toDomain() = DeviceTimeseries(
@@ -104,7 +108,7 @@ class CellDataRepositoryImpl @Inject constructor(
     )
 
     private fun TimeseriesPointDto.toDomain() = TimeseriesPoint(
-        timestamp = Instant.parse(timestamp),
+        timestamp = timestamp.toInstant(),
         signalPowerDbm = signalPowerDbm,
         snrDb = snrDb,
         networkType = networkType,
@@ -112,3 +116,17 @@ class CellDataRepositoryImpl @Inject constructor(
 }
 
 data class DeviceIdentity(val deviceId: String, val model: String?)
+
+/**
+ * Parses an ISO-8601 datetime string into an [Instant].
+ * Handles strings with or without a timezone suffix (e.g. "Z" or "+00:00").
+ * Strings without timezone info are treated as UTC.
+ */
+private fun String.toInstant(): Instant {
+    return try {
+        Instant.parse(this)
+    } catch (_: DateTimeParseException) {
+        LocalDateTime.parse(this, DateTimeFormatter.ISO_LOCAL_DATE_TIME)
+            .toInstant(ZoneOffset.UTC)
+    }
+}

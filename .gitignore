@@ -6,6 +6,7 @@ server/**/*.pyc
 server/.env
 server/*.db
 server/test_ant.db
+.pytest_cache/
 
 # Virtual environments
 .venv/

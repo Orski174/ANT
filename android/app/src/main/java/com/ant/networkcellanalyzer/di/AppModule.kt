@@ -7,6 +7,7 @@ import android.provider.Settings
 import com.ant.networkcellanalyzer.BuildConfig
 import com.ant.networkcellanalyzer.data.auth.AuthInterceptor
 import com.ant.networkcellanalyzer.data.remote.CellDataRepositoryImpl
+import com.ant.networkcellanalyzer.data.remote.DynamicBaseUrlInterceptor
 import com.ant.networkcellanalyzer.data.remote.DeviceIdentity
 import com.ant.networkcellanalyzer.data.remote.api.CellAnalyzerApiService
 import com.ant.networkcellanalyzer.domain.repository.CellDataRepository
@@ -36,7 +37,10 @@ object AppModule {
 
     @Provides
     @Singleton
-    fun provideOkHttpClient(authInterceptor: AuthInterceptor): OkHttpClient {
+    fun provideOkHttpClient(
+        authInterceptor: AuthInterceptor,
+        dynamicBaseUrlInterceptor: DynamicBaseUrlInterceptor,
+    ): OkHttpClient {
         val logging = HttpLoggingInterceptor().apply {
             level = if (BuildConfig.DEBUG)
                 HttpLoggingInterceptor.Level.BODY
@@ -44,6 +48,7 @@ object AppModule {
                 HttpLoggingInterceptor.Level.NONE
         }
         return OkHttpClient.Builder()
+            .addInterceptor(dynamicBaseUrlInterceptor) // rewrites base URL before auth header is added
             .addInterceptor(authInterceptor)
             .addInterceptor(logging)
             .connectTimeout(15, TimeUnit.SECONDS)
@@ -55,7 +60,7 @@ object AppModule {
     @Singleton
     fun provideRetrofit(okHttpClient: OkHttpClient, moshi: Moshi): Retrofit =
         Retrofit.Builder()
-            .baseUrl(BuildConfig.SERVER_BASE_URL)
+            .baseUrl("http://localhost/") // placeholder — DynamicBaseUrlInterceptor rewrites per request
             .client(okHttpClient)
             .addConverterFactory(MoshiConverterFactory.create(moshi))
             .build()

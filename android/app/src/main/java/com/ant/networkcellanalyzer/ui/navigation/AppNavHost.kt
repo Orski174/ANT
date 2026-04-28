@@ -88,10 +88,10 @@ fun AppNavHost() {
             modifier = Modifier.padding(padding),
         ) {
             composable("login") {
-                LoginScreen(onNavigateToRegister = { navController.navigate("register") })
+                LoginScreen(onNavigateToRegister = { navController.navigate("register") }, viewModel = authViewModel)
             }
             composable("register") {
-                RegisterScreen(onNavigateBack = { navController.popBackStack() })
+                RegisterScreen(onNavigateBack = { navController.popBackStack() }, viewModel = authViewModel)
             }
             composable(Screen.Monitor.route)  { MonitorScreen() }
             composable(Screen.History.route)  { HistoryScreen() }

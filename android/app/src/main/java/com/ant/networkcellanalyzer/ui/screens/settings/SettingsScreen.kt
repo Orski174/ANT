@@ -8,11 +8,15 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.ant.networkcellanalyzer.BuildConfig
+import androidx.hilt.navigation.compose.hiltViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun SettingsScreen(onLogout: () -> Unit) {
+fun SettingsScreen(
+    onLogout: () -> Unit,
+    viewModel: SettingsViewModel = hiltViewModel(),
+) {
+    val uiState by viewModel.uiState.collectAsState()
     var showLogoutDialog by remember { mutableStateOf(false) }
 
     Scaffold(
@@ -34,9 +38,28 @@ fun SettingsScreen(onLogout: () -> Unit) {
                 Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text("Server", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
                     HorizontalDivider()
-                    Row(horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
-                        Text("Endpoint", style = MaterialTheme.typography.bodySmall)
-                        Text(BuildConfig.SERVER_BASE_URL, style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Medium)
+                    OutlinedTextField(
+                        value = uiState.serverUrl,
+                        onValueChange = viewModel::onUrlChange,
+                        label = { Text("Endpoint URL") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth(),
+                        isError = uiState.serverUrl.isBlank(),
+                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Button(
+                            onClick = viewModel::saveUrl,
+                            enabled = uiState.serverUrl.isNotBlank() && !uiState.saved,
+                            modifier = Modifier.weight(1f),
+                        ) {
+                            Text(if (uiState.saved) "Saved ✓" else "Save")
+                        }
+                        OutlinedButton(
+                            onClick = viewModel::resetUrl,
+                            modifier = Modifier.weight(1f),
+                        ) {
+                            Text("Reset to Default")
+                        }
                     }
                 }
             }
@@ -80,3 +103,4 @@ fun SettingsScreen(onLogout: () -> Unit) {
         )
     }
 }
+
