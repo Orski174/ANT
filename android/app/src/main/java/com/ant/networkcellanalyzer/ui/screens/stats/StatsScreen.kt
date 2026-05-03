@@ -17,7 +17,9 @@ import com.ant.networkcellanalyzer.domain.model.DeviceStats
 import com.ant.networkcellanalyzer.domain.model.NetworkTypeStats
 import com.ant.networkcellanalyzer.domain.model.OperatorStats
 import com.ant.networkcellanalyzer.domain.model.Stats
+import java.time.Instant
 import java.time.LocalDate
+import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 
 /**
@@ -95,59 +97,157 @@ fun StatsScreen(
 
 // ── Date Range Selector ───────────────────────────────────────────────────────
 
+private val displayFmt: DateTimeFormatter = DateTimeFormatter.ofPattern("yyyy-MM-dd")
+
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun DateRangeSelector(
     from: LocalDate?,
     to: LocalDate?,
     onApply: (LocalDate?, LocalDate?) -> Unit,
 ) {
-    val fmt = DateTimeFormatter.ofPattern("yyyy-MM-dd")
-    var fromText by remember(from) { mutableStateOf(from?.format(fmt) ?: "") }
-    var toText by remember(to) { mutableStateOf(to?.format(fmt) ?: "") }
+    var localFrom by remember(from) { mutableStateOf(from) }
+    var localTo by remember(to) { mutableStateOf(to) }
+    var showFromPicker by remember { mutableStateOf(false) }
+    var showToPicker by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
 
     Card(modifier = Modifier.fillMaxWidth()) {
-        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 Icon(Icons.Default.DateRange, contentDescription = null)
                 Text("Date Range Filter", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(
-                    value = fromText,
-                    onValueChange = { fromText = it; error = null },
-                    label = { Text("From (yyyy-MM-dd)") },
+                DateField(
+                    label = "From",
+                    value = localFrom,
+                    onClick = { showFromPicker = true },
                     modifier = Modifier.weight(1f),
-                    singleLine = true,
                 )
-                OutlinedTextField(
-                    value = toText,
-                    onValueChange = { toText = it; error = null },
-                    label = { Text("To (yyyy-MM-dd)") },
+                DateField(
+                    label = "To",
+                    value = localTo,
+                    onClick = { showToPicker = true },
                     modifier = Modifier.weight(1f),
-                    singleLine = true,
                 )
             }
-            error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.labelSmall) }
+            error?.let {
+                Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.labelSmall)
+            }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Button(onClick = {
-                    val parsedFrom = fromText.parseLocalDateOrNull()
-                    val parsedTo = toText.parseLocalDateOrNull()
-                    if (fromText.isNotBlank() && parsedFrom == null) { error = "Invalid 'from' date"; return@Button }
-                    if (toText.isNotBlank() && parsedTo == null) { error = "Invalid 'to' date"; return@Button }
-                    onApply(parsedFrom, parsedTo)
+                    if (localFrom != null && localTo != null && localFrom!!.isAfter(localTo)) {
+                        error = "'From' date cannot be after 'To' date"
+                        return@Button
+                    }
+                    error = null
+                    onApply(localFrom, localTo)
                 }) { Text("Apply") }
-                OutlinedButton(onClick = { fromText = ""; toText = ""; onApply(null, null) }) {
+                OutlinedButton(onClick = {
+                    localFrom = null
+                    localTo = null
+                    error = null
+                    onApply(null, null)
+                }) {
                     Text("Clear")
                 }
             }
         }
     }
+
+    if (showFromPicker) {
+        DatePickerModal(
+            initialDate = localFrom,
+            onDismiss = { showFromPicker = false },
+            onConfirm = { picked ->
+                localFrom = picked
+                showFromPicker = false
+            },
+        )
+    }
+    if (showToPicker) {
+        DatePickerModal(
+            initialDate = localTo,
+            onDismiss = { showToPicker = false },
+            onConfirm = { picked ->
+                localTo = picked
+                showToPicker = false
+            },
+        )
+    }
 }
 
-private fun String.parseLocalDateOrNull(): LocalDate? = runCatching {
-    LocalDate.parse(this, DateTimeFormatter.ofPattern("yyyy-MM-dd"))
-}.getOrNull()
+@Composable
+private fun DateField(
+    label: String,
+    value: LocalDate?,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    OutlinedCard(
+        modifier = modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick),
+    ) {
+        Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Spacer(Modifier.height(2.dp))
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Icon(
+                    imageVector = Icons.Default.DateRange,
+                    contentDescription = null,
+                    modifier = Modifier.size(18.dp),
+                    tint = MaterialTheme.colorScheme.primary,
+                )
+                Text(
+                    text = value?.format(displayFmt) ?: "Select date",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = if (value != null) MaterialTheme.colorScheme.onSurface
+                            else MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun DatePickerModal(
+    initialDate: LocalDate?,
+    onDismiss: () -> Unit,
+    onConfirm: (LocalDate?) -> Unit,
+) {
+    val initialMillis = initialDate
+        ?.atStartOfDay(ZoneOffset.UTC)
+        ?.toInstant()
+        ?.toEpochMilli()
+    val datePickerState = rememberDatePickerState(initialSelectedDateMillis = initialMillis)
+
+    DatePickerDialog(
+        onDismissRequest = onDismiss,
+        confirmButton = {
+            TextButton(onClick = {
+                val picked = datePickerState.selectedDateMillis
+                    ?.let { Instant.ofEpochMilli(it).atZone(ZoneOffset.UTC).toLocalDate() }
+                onConfirm(picked)
+            }) { Text("OK") }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text("Cancel") }
+        },
+    ) {
+        DatePicker(state = datePickerState)
+    }
+}
 
 // ── Summary Card ─────────────────────────────────────────────────────────────
 
