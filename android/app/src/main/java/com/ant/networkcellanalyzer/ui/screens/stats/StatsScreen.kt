@@ -235,11 +235,15 @@ private fun DatePickerModal(
     DatePickerDialog(
         onDismissRequest = onDismiss,
         confirmButton = {
-            TextButton(onClick = {
-                val picked = datePickerState.selectedDateMillis
-                    ?.let { Instant.ofEpochMilli(it).atZone(ZoneOffset.UTC).toLocalDate() }
-                onConfirm(picked)
-            }) { Text("OK") }
+            TextButton(
+                // Disable OK if the user hasn't actually selected a date yet
+                enabled = datePickerState.selectedDateMillis != null,
+                onClick = {
+                    val picked = datePickerState.selectedDateMillis
+                        ?.let { Instant.ofEpochMilli(it).atZone(ZoneOffset.UTC).toLocalDate() }
+                    onConfirm(picked)
+                },
+            ) { Text("OK") }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) { Text("Cancel") }
