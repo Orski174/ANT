@@ -211,15 +211,17 @@ INTERNET                <!-- API calls to backend -->
 
 ### Configuration
 
-The server URL is configured via `BuildConfig.SERVER_BASE_URL` in `app/build.gradle.kts`:
+The default server URL is `BuildConfig.SERVER_BASE_URL`, set once in `defaultConfig` in `android/app/build.gradle.kts` for all build types. It ships as the placeholder `https://ant.example.invalid/`, which does not resolve: set it to your server before building, for example:
 
 ```kotlin
-// Debug (Android emulator → host machine)
+// Android emulator → backend on the host machine
 buildConfigField("String", "SERVER_BASE_URL", "\"http://10.0.2.2:8000/\"")
 
-// Release
-buildConfigField("String", "SERVER_BASE_URL", "\"http://your-production-server/\"")
+// Your deployed server
+buildConfigField("String", "SERVER_BASE_URL", "\"https://your-server.example/\"")
 ```
+
+The login and register screens use this build-time URL, so a fresh install can only sign in once it points at a reachable server. After you sign in, the Settings screen can change the URL at runtime. That value is stored on the device and overrides the build-time default.
 
 ---
 
