@@ -20,8 +20,8 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables.useSupportLibrary = true
 
-        // Base URL is hardcoded to the production server for all build types
-        buildConfigField("String", "SERVER_BASE_URL", "\"https://ant.jellyor.net/\"")
+        // Placeholder base URL for all build types: set your server here, or change it at runtime in Settings
+        buildConfigField("String", "SERVER_BASE_URL", "\"https://ant.example.invalid/\"")
     }
 
     buildTypes {
