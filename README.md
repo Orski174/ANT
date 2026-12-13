@@ -221,7 +221,7 @@ buildConfigField("String", "SERVER_BASE_URL", "\"http://10.0.2.2:8000/\"")
 buildConfigField("String", "SERVER_BASE_URL", "\"https://your-server.example/\"")
 ```
 
-You can also change the server URL at runtime in the app's Settings screen. The value is stored on the device and overrides the build-time default.
+The login and register screens use this build-time URL, so a fresh install can only sign in once it points at a reachable server. After you sign in, the Settings screen can change the URL at runtime. That value is stored on the device and overrides the build-time default.
 
 ---
 

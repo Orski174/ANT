@@ -20,7 +20,7 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables.useSupportLibrary = true
 
-        // Placeholder base URL for all build types: set your server here, or change it at runtime in Settings
+        // Placeholder base URL for all build types: set your server here before building (login uses it; Settings can override it after sign-in)
         buildConfigField("String", "SERVER_BASE_URL", "\"https://ant.example.invalid/\"")
     }
 
